@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 测试生成的临时文件
+*.enc
+*.dec
+test_*.txt
+test_*.bin
+test_*.py.bak
+trained_ppm_model.pkl
+
+# 大文件
+*.dat
+*.dump
