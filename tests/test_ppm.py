@@ -4,6 +4,8 @@ import io
 import os
 import random
 import sys
+import subprocess
+import time
 
 # Add project root to sys.path to allow running this script directly
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -12,6 +14,28 @@ from arithmetic_coding.bit_io import BitOutputStream, BitInputStream
 from arithmetic_coding.ppm_model import PpmModel
 from arithmetic_coding.arithmetic_coder import ArithmeticEncoder, ArithmeticDecoder
 from arithmetic_coding.main import encode_symbol, decode_symbol
+
+def safe_remove(filepath: str, max_retries: int = 5, delay: float = 0.2) -> None:
+    """
+    安全删除文件,带重试机制以处理 Windows 文件锁定问题
+    
+    Args:
+        filepath: 要删除的文件路径
+        max_retries: 最大重试次数
+        delay: 每次重试之间的延迟(秒)
+    """
+    for attempt in range(max_retries):
+        try:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            return  # 删除成功,直接返回
+        except (OSError, PermissionError) as e:
+            if attempt < max_retries - 1:
+                time.sleep(delay)  # 等待后重试
+            else:
+                # 最后一次尝试失败,打印警告但不抛出异常
+                print(f"警告: 无法删除文件 {filepath}: {e}")
+
 
 class TestPPM(unittest.TestCase):
     def test_ppm_round_trip(self):
@@ -63,20 +87,24 @@ class TestEndToEnd(unittest.TestCase):
         with open(filename, "wb") as f:
             f.write(os.urandom(1024))
             
-        # Compress
-        os.system("python -m arithmetic_coding.main encode test_data.bin test_data.enc --model simple")
+        # Compress - 使用 subprocess.run 确保进程完全退出
+        subprocess.run([sys.executable, "-m", "arithmetic_coding.main", "encode", 
+                       "--input", "test_data.bin", "test_data.enc", "--model", "simple"], 
+                      check=True)
         
         # Decompress
-        os.system("python -m arithmetic_coding.main decode test_data.enc test_data.dec --model simple")
+        subprocess.run([sys.executable, "-m", "arithmetic_coding.main", "decode", 
+                       "test_data.enc", "test_data.dec", "--model", "simple"], 
+                      check=True)
         
         # Verify
         with open(filename, "rb") as f1, open("test_data.dec", "rb") as f2:
             self.assertEqual(f1.read(), f2.read())
             
-        # Clean up
-        os.remove(filename)
-        os.remove("test_data.enc")
-        os.remove("test_data.dec")
+        # Clean up - 使用 safe_remove 处理文件锁定
+        safe_remove(filename)
+        safe_remove("test_data.enc")
+        safe_remove("test_data.dec")
 
     def test_ppm_file_compression(self):
         # Create a text file (PPM works better on text)
@@ -84,23 +112,26 @@ class TestEndToEnd(unittest.TestCase):
         with open(filename, "wb") as f:
             f.write(b"hello world " * 100)
             
-        # Compress
-        os.system("python -m arithmetic_coding.main encode test_text.txt test_text.enc --model ppm --order 2")
+        # Compress - 使用 subprocess.run 确保进程完全退出
+        subprocess.run([sys.executable, "-m", "arithmetic_coding.main", "encode", 
+                       "--input", "test_text.txt", "test_text.enc", 
+                       "--model", "ppm", "--order", "2"], 
+                      check=True)
         
         # Decompress
-        os.system("python -m arithmetic_coding.main decode test_text.enc test_text.dec --model ppm --order 2")
+        subprocess.run([sys.executable, "-m", "arithmetic_coding.main", "decode", 
+                       "test_text.enc", "test_text.dec", 
+                       "--model", "ppm", "--order", "2"], 
+                      check=True)
         
         # Verify
         with open(filename, "rb") as f1, open("test_text.dec", "rb") as f2:
             self.assertEqual(f1.read(), f2.read())
             
-        # Clean up
-        try:
-            os.remove(filename)
-            os.remove("test_text.enc")
-            os.remove("test_text.dec")
-        except OSError:
-            pass
+        # Clean up - 使用 safe_remove 处理文件锁定
+        safe_remove(filename)
+        safe_remove("test_text.enc")
+        safe_remove("test_text.dec")
 
     def test_compression_ratio(self):
         # 压缩率测试 (Compression Ratio Test)
