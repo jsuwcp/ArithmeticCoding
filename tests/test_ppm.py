@@ -143,7 +143,10 @@ class TestEndToEnd(unittest.TestCase):
             
         # 使用 PPM 模型压缩 (Order 0 应该就能很好地压缩重复字符)
         # 这里使用 Order 1 演示
-        os.system("python -m arithmetic_coding.main encode test_ratio.txt test_ratio.enc --model ppm --order 1")
+        subprocess.run([sys.executable, "-m", "arithmetic_coding.main", "encode", 
+                       "--input", "test_ratio.txt", "test_ratio.enc", 
+                       "--model", "ppm", "--order", "1"], 
+                      check=True)
         
         orig_size = os.path.getsize(filename)
         comp_size = os.path.getsize("test_ratio.enc")
@@ -152,15 +155,12 @@ class TestEndToEnd(unittest.TestCase):
         ratio = comp_size / orig_size
         print(f"Original: {orig_size}, Compressed: {comp_size}, Ratio: {ratio:.4f}")
         
-        # 重复字符应该有极高的压缩率，期望压缩后大小小于原始大小的 1% (加上头文件开销可能略高，但肯定很小)
+        # 重复字符应该有极高的压缩率,期望压缩后大小小于原始大小的 1% (加上头文件开销可能略高,但肯定很小)
         self.assertLess(ratio, 0.01, "压缩率未达到预期 (Should be < 1%)")
         
-        # 清理
-        try:
-            os.remove(filename)
-            os.remove("test_ratio.enc")
-        except OSError:
-            pass
+        # 清理 - 使用 safe_remove 处理文件锁定
+        safe_remove(filename)
+        safe_remove("test_ratio.enc")
 
 if __name__ == '__main__':
     unittest.main()
