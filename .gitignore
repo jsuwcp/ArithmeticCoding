@@ -25,3 +25,5 @@ trained_ppm_model.pkl
 # 大文件
 *.dat
 *.dump
+*/.idea
+*/out
