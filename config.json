@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "demo_server": {
+      "command": "python",
+      "args": [
+        "e:/mcp_server/server.py"
+      ]
+    }
+  }
+}
